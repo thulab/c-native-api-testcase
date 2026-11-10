@@ -29,7 +29,8 @@ TEST(TreeLifecycle, Case02_NewWithZone) {
 
 // 用例3: ts_session_new_multi_node 多节点 URL 创建并打开
 TEST(TreeLifecycle, Case03_NewMultiNode) {
-    const char* urls[] = {"127.0.0.1:6667"};
+    std::string multiUrl = std::string(kHost) + ":" + std::to_string(kPort);
+    const char* urls[] = {multiUrl.c_str()};
     CSession* s = ts_session_new_multi_node(urls, 1, kUser, kPass);
     ASSERT_NE(s, nullptr) << ts_get_last_error();
     ASSERT_EQ(ts_session_open(s), TS_OK) << ts_get_last_error();

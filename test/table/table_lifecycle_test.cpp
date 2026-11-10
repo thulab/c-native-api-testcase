@@ -20,7 +20,8 @@ TEST(TableLifecycle, Case68_NewEmptyDatabase) {
 
 // 用例69: ts_table_session_new_multi_node
 TEST(TableLifecycle, Case69_NewMultiNode) {
-    const char* urls[] = {"127.0.0.1:6667"};
+    std::string multiUrl = std::string(kHost) + ":" + std::to_string(kPort);
+    const char* urls[] = {multiUrl.c_str()};
     CTableSession* s = ts_table_session_new_multi_node(urls, 1, kUser, kPass, "");
     ASSERT_NE(s, nullptr) << ts_get_last_error();
     ts_table_session_execute_non_query(s, "DROP DATABASE IF EXISTS c_lc_db2");
