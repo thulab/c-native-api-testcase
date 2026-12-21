@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -11,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MAP_PATH = ROOT / ".plm-case-id-map.json"
 DEFAULT_AUTOMATION_TYPE = "session-c"
+GTEST_TEST_RE = re.compile(r"\bTEST(?:_F|_P)?\s*\(\s*([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)\s*\)")
 
 
 def load_map():
@@ -44,8 +46,33 @@ def lookup(case_id):
     return str(target)
 
 
+def suite_source_map():
+    """扫描 test 目录下的 gtest 用例宏，建立 Suite -> 仓库根相对源文件路径映射。"""
+    mapping = {}
+    test_root = ROOT / "test"
+    if not test_root.is_dir():
+        return mapping
+    for path in sorted(test_root.rglob("*")):
+        if path.suffix.lower() not in (".cpp", ".cc", ".cxx", ".c"):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        rel = str(path.relative_to(ROOT)).replace(os.sep, "/")
+        for match in GTEST_TEST_RE.finditer(text):
+            mapping.setdefault(match.group(1), rel)
+    return mapping
+
+
+def source_file_of(target, suites):
+    suite = str(target).split(".", 1)[0].split("::", 1)[0].strip()
+    return suites.get(suite, "test")
+
+
 def cmd_list(args):
     data = load_map()
+    suites = suite_source_map()
     seen = set()
     entries = []
     for raw_id, targets in data["nmap"].items():
@@ -62,7 +89,7 @@ def cmd_list(args):
                 "caseId": case_id,
                 "automationType": args.automation_type,
                 "nodeId": target,
-                "sourceFile": "test",
+                "sourceFile": source_file_of(target, suites),
                 "description": "",
             }
         )
