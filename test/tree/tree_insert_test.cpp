@@ -176,8 +176,8 @@ void prepareAligned(CSession* s, const char* dev) {
     TSDataType_C types[] = {TS_TYPE_INT64, TS_TYPE_INT64};
     TSEncoding_C encs[] = {TS_ENCODING_RLE, TS_ENCODING_RLE};
     TSCompressionType_C comps[] = {TS_COMPRESSION_SNAPPY, TS_COMPRESSION_SNAPPY};
-    ts_session_delete_timeseries(s, (std::string(dev) + ".m1").c_str());
-    ts_session_delete_timeseries(s, (std::string(dev) + ".m2").c_str());
+    dropTimeseriesIfExists(s, (std::string(dev) + ".m1").c_str());
+    dropTimeseriesIfExists(s, (std::string(dev) + ".m2").c_str());
     ASSERT_EQ(ts_session_create_aligned_timeseries(s, dev, 2, meas, types, encs, comps), TS_OK) << ts_get_last_error();
 }
 }  // namespace

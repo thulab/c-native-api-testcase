@@ -113,8 +113,8 @@ TEST(TreeSchema, Case17_CreateAlignedTimeseries) {
     TSDataType_C types[] = {TS_TYPE_INT64, TS_TYPE_INT64};
     TSEncoding_C encs[]  = {TS_ENCODING_RLE, TS_ENCODING_RLE};
     TSCompressionType_C comps[] = {TS_COMPRESSION_SNAPPY, TS_COMPRESSION_SNAPPY};
-    ts_session_delete_timeseries(s, "root.c_schema_al.dev.m1");
-    ts_session_delete_timeseries(s, "root.c_schema_al.dev.m2");
+    dropTimeseriesIfExists(s, "root.c_schema_al.dev.m1");
+    dropTimeseriesIfExists(s, "root.c_schema_al.dev.m2");
     EXPECT_EQ(ts_session_create_aligned_timeseries(s, dev, 2, meas, types, encs, comps), TS_OK)
         << ts_get_last_error();
     closeDestroyTree(s);
@@ -152,6 +152,7 @@ TEST(TreeSchema, Case20_DeleteTimeseries) {
     const char* path = "root.c_schema_ts.d4.s1";
     ensureTimeseries(s, path, TS_TYPE_INT64, TS_ENCODING_RLE, TS_COMPRESSION_SNAPPY);
     EXPECT_EQ(ts_session_delete_timeseries(s, path), TS_OK);
+    EXPECT_TRUE(waitTimeseriesDeleted(s, path)) << "等待异步删除超时: " << path;
     bool exists = true;
     EXPECT_EQ(ts_session_check_timeseries_exists(s, path, &exists), TS_OK);
     EXPECT_FALSE(exists);
@@ -167,6 +168,7 @@ TEST(TreeSchema, Case21_DeleteTimeseriesBatch) {
         ensureTimeseries(s, p, TS_TYPE_INT64, TS_ENCODING_RLE, TS_COMPRESSION_SNAPPY);
     EXPECT_EQ(ts_session_delete_timeseries_batch(s, paths, 2), TS_OK);
     for (auto p : paths) {
+        EXPECT_TRUE(waitTimeseriesDeleted(s, p)) << "等待异步删除超时: " << p;
         bool exists = true;
         EXPECT_EQ(ts_session_check_timeseries_exists(s, p, &exists), TS_OK);
         EXPECT_FALSE(exists);

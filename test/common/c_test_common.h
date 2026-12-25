@@ -12,9 +12,11 @@
 #include "SessionC.h"      // 唯一的 IoTDB 头文件
 #include "gtest/gtest.h"   // 测试框架
 
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <thread>
 
 namespace ctest {
 
@@ -67,10 +69,28 @@ inline void closeDestroyTree(CSession* s) {
     ts_session_destroy(s);
 }
 
+// 2.0.14+ 默认异步删除时间序列：轮询直到指定序列不再存在（旧版本同步删除时立即返回）。
+inline bool waitTimeseriesDeleted(CSession* s, const char* path, int timeoutMs = 30000) {
+    const auto deadline =
+        std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs);
+    while (true) {
+        bool exists = true;
+        TsStatus st = ts_session_check_timeseries_exists(s, path, &exists);
+        if (st == TS_OK && !exists) {
+            return true;
+        }
+        if (std::chrono::steady_clock::now() >= deadline) {
+            return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+}
+
 inline void dropTimeseriesIfExists(CSession* s, const char* path) {
     bool exists = false;
     if (ts_session_check_timeseries_exists(s, path, &exists) == TS_OK && exists) {
         ts_session_delete_timeseries(s, path);
+        (void)waitTimeseriesDeleted(s, path);
     }
 }
 
